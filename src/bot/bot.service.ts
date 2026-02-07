@@ -156,13 +156,21 @@ export class BotService implements OnModuleInit {
       const analysisMessage = await ctx.reply("⏳ Анализирую блюдо...");
       const analysisMessageId = analysisMessage.message_id;
 
+      // Log request details for debugging
+      this.logger.log(
+        `Sending request to: ${URLS.FOOD_ANALYSIS.ANALYZE_FULL_URL}`,
+      );
+      this.logger.log(`Payload: ${JSON.stringify(payload)}`);
+
       const response = await axios.post(
         URLS.FOOD_ANALYSIS.ANALYZE_FULL_URL,
         payload,
         {
-          timeout: 30000,
+          timeout: 60000,
         },
       );
+
+      this.logger.log(`Analysis response received:`, response.data);
 
       // Delete the instruction message if it exists
       if (userState?.instructionMessageId) {
@@ -198,7 +206,16 @@ export class BotService implements OnModuleInit {
       // Clear user state after processing
       this.userStates.delete(ctx.from.id);
     } catch (error) {
-      this.logger.error("Failed to send analysis request:", error);
+      // Enhanced error logging for debugging
+      if (axios.isAxiosError(error)) {
+        this.logger.error("Axios Error Details:");
+        this.logger.error(`- Status: ${error.response?.status}`);
+        this.logger.error(`- URL: ${error.config?.url}`);
+        this.logger.error(`- Data: ${JSON.stringify(error.response?.data)}`);
+        this.logger.error(`- Message: ${error.message}`);
+      } else {
+        this.logger.error("Failed to send analysis request:", error);
+      }
 
       const userState = this.userStates.get(ctx.from.id);
 

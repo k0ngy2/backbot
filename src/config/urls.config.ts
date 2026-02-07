@@ -11,7 +11,7 @@ export const URLS = {
 
   // Food Analysis Service
   FOOD_ANALYSIS: {
-    BASE_URL: "https://eatbotbackserver.onrender.com/",
+    BASE_URL: "https://eatbotbackserver.onrender.com",
     ANALYZE_ENDPOINT: "/food-analysis/analyze",
     get ANALYZE_FULL_URL() {
       return `${this.BASE_URL}${this.ANALYZE_ENDPOINT}`;
