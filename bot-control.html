@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EatBot Control Panel</title>
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+      }
+
+      .container {
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        padding: 40px;
+        max-width: 500px;
+        width: 100%;
+      }
+
+      h1 {
+        color: #333;
+        margin-bottom: 30px;
+        text-align: center;
+      }
+
+      .status-section {
+        background: #f5f5f5;
+        border-radius: 8px;
+        padding: 20px;
+        margin-bottom: 30px;
+      }
+
+      .status-item {
+        margin-bottom: 15px;
+      }
+
+      .status-item:last-child {
+        margin-bottom: 0;
+      }
+
+      .status-label {
+        font-size: 14px;
+        color: #666;
+        margin-bottom: 5px;
+      }
+
+      .status-value {
+        font-size: 18px;
+        font-weight: bold;
+        color: #667eea;
+      }
+
+      .badge {
+        display: inline-block;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: bold;
+      }
+
+      .badge.active {
+        background: #4caf50;
+        color: white;
+      }
+
+      .badge.inactive {
+        background: #f44336;
+        color: white;
+      }
+
+      .controls {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+      }
+
+      button {
+        flex: 1;
+        padding: 12px 20px;
+        font-size: 14px;
+        font-weight: bold;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+      }
+
+      .btn-enable {
+        background: #4caf50;
+        color: white;
+      }
+
+      .btn-enable:hover {
+        background: #45a049;
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(76, 175, 80, 0.3);
+      }
+
+      .btn-disable {
+        background: #f44336;
+        color: white;
+      }
+
+      .btn-disable:hover {
+        background: #da190b;
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(244, 67, 54, 0.3);
+      }
+
+      .btn-refresh {
+        background: #2196f3;
+        color: white;
+        width: 100%;
+      }
+
+      .btn-refresh:hover {
+        background: #0b7dda;
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(33, 150, 243, 0.3);
+      }
+
+      .connection-status {
+        text-align: center;
+        padding: 10px;
+        border-radius: 5px;
+        margin-top: 20px;
+        font-size: 12px;
+        font-weight: bold;
+      }
+
+      .connection-status.connected {
+        background: #e8f5e9;
+        color: #2e7d32;
+      }
+
+      .connection-status.disconnected {
+        background: #ffebee;
+        color: #c62828;
+      }
+
+      .log {
+        background: #f5f5f5;
+        border-radius: 5px;
+        padding: 10px;
+        margin-top: 20px;
+        max-height: 150px;
+        overflow-y: auto;
+        font-size: 12px;
+        color: #666;
+      }
+
+      .log-entry {
+        padding: 5px 0;
+        border-bottom: 1px solid #eee;
+      }
+
+      .log-entry:last-child {
+        border-bottom: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>🤖 EatBot Control Panel</h1>
+
+      <div class="status-section">
+        <div class="status-item">
+          <div class="status-label">Bot Status</div>
+          <div class="status-value">
+            <span id="botStatus" class="badge inactive">Loading...</span>
+          </div>
+        </div>
+
+        <div class="status-item">
+          <div class="status-label">Running Status</div>
+          <div class="status-value">
+            <span id="runningStatus" class="badge inactive">Not Running</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="btn-enable" onclick="enableBot()">Enable Bot</button>
+        <button class="btn-disable" onclick="disableBot()">Disable Bot</button>
+      </div>
+
+      <button class="btn-refresh" onclick="refreshState()">
+        Refresh State
+      </button>
+
+      <div id="connectionStatus" class="connection-status disconnected">
+        ⚫ Disconnected
+      </div>
+
+      <div class="log">
+        <div id="log"></div>
+      </div>
+    </div>
+
+    <script>
+      let socket;
+
+      // Initialize WebSocket connection
+      function initWebSocket() {
+        socket = io("http://localhost:3000");
+
+        socket.on("connect", () => {
+          console.log("Connected to server");
+          addLog("✓ Connected to server");
+          updateConnectionStatus(true);
+          refreshState();
+        });
+
+        socket.on("disconnect", () => {
+          console.log("Disconnected from server");
+          addLog("✗ Disconnected from server");
+          updateConnectionStatus(false);
+        });
+
+        socket.on("botState", (state) => {
+          console.log("Bot state updated:", state);
+          updateBotStatus(state);
+          addLog(
+            `Bot state: Active=${state.isActive}, Running=${state.isRunning}`,
+          );
+        });
+
+        socket.on("error", (error) => {
+          console.error("Error:", error);
+          addLog(`Error: ${error.message}`);
+        });
+      }
+
+      // Update connection status UI
+      function updateConnectionStatus(connected) {
+        const element = document.getElementById("connectionStatus");
+        if (connected) {
+          element.textContent = "🟢 Connected";
+          element.className = "connection-status connected";
+        } else {
+          element.textContent = "⚫ Disconnected";
+          element.className = "connection-status disconnected";
+        }
+      }
+
+      // Update bot status UI
+      function updateBotStatus(state) {
+        const botStatusEl = document.getElementById("botStatus");
+        const runningStatusEl = document.getElementById("runningStatus");
+
+        if (state.isActive) {
+          botStatusEl.textContent = "✓ Active";
+          botStatusEl.className = "badge active";
+        } else {
+          botStatusEl.textContent = "✗ Inactive";
+          botStatusEl.className = "badge inactive";
+        }
+
+        if (state.isRunning) {
+          runningStatusEl.textContent = "✓ Running";
+          runningStatusEl.className = "badge active";
+        } else {
+          runningStatusEl.textContent = "✗ Stopped";
+          runningStatusEl.className = "badge inactive";
+        }
+      }
+
+      // Enable bot
+      function enableBot() {
+        if (socket && socket.connected) {
+          socket.emit("toggleBot", { isActive: true });
+          addLog("Sending: Enable bot");
+        } else {
+          addLog("Error: Not connected to server");
+        }
+      }
+
+      // Disable bot
+      function disableBot() {
+        if (socket && socket.connected) {
+          socket.emit("toggleBot", { isActive: false });
+          addLog("Sending: Disable bot");
+        } else {
+          addLog("Error: Not connected to server");
+        }
+      }
+
+      // Refresh state
+      function refreshState() {
+        if (socket && socket.connected) {
+          socket.emit("getBotState");
+          addLog("Refreshing bot state...");
+        } else {
+          addLog("Error: Not connected to server");
+        }
+      }
+
+      // Add log entry
+      function addLog(message) {
+        const logEl = document.getElementById("log");
+        const entry = document.createElement("div");
+        entry.className = "log-entry";
+        const timestamp = new Date().toLocaleTimeString("ru-RU");
+        entry.textContent = `[${timestamp}] ${message}`;
+        logEl.appendChild(entry);
+        logEl.scrollTop = logEl.scrollHeight;
+
+        // Keep only last 20 entries
+        while (logEl.children.length > 20) {
+          logEl.removeChild(logEl.firstChild);
+        }
+      }
+
+      // Initialize WebSocket on page load
+      window.addEventListener("load", () => {
+        initWebSocket();
+      });
+    </script>
+  </body>
+</html>
