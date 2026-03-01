@@ -34,12 +34,16 @@
     "@nestjs/websockets": "^10.3.0",
     "@prisma/client": "^5.8.0",
     "axios": "^1.13.4",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.14.3",
     "reflect-metadata": "^0.1.13",
     "rimraf": "^5.0.5",
     "rxjs": "^7.8.1",
     "socket.io": "^4.7.2",
     "swagger-ui-express": "^5.0.0",
-    "telegraf": "^4.15.0"
+    "telegraf": "^4.15.0",
+    "chartjs-node-canvas": "^5.0.0",
+    "chart.js": "^4.4.0"
   },
   "devDependencies": {
     "@nestjs/cli": "^10.3.0",

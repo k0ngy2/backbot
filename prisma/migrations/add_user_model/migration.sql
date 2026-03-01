@@ -1,0 +1,9 @@
+-- CreateTable User
+CREATE TABLE "User" (
+    "id" SERIAL NOT NULL PRIMARY KEY,
+    "telegramId" TEXT NOT NULL UNIQUE,
+    "referralCode" TEXT NOT NULL UNIQUE,
+    "usedReferralCode" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
